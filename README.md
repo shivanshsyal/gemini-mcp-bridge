@@ -1,10 +1,12 @@
 # Gemini MCP Bridge
 
-This project exposes Google's Gemini (running in your browser at `gemini.google.com`) as an MCP (Model Context Protocol) tool. This allows you to use Gemini from MCP-compliant applications like Claude Desktop or Cursor.
+This project exposes Google's Gemini (running in your browser at `gemini.google.com`) as a full-featured MCP (Model Context Protocol) server. This allows you to use Gemini from MCP-compliant applications like Claude Desktop or Cursor, enabling your AI agent to research, chat, and manage conversations directly with Gemini.
+
+This implementation is inspired by the [NotebookLM MCP](https://github.com/PleasePrompto/notebooklm-mcp), bringing similar capabilities to the standard Gemini interface.
 
 ## Architecture
 
-1.  **Browser Extension**: Runs in Chrome, automates the Gemini web interface (types prompts, reads responses).
+1.  **Browser Extension**: Runs in Chrome, automates the Gemini web interface (typing prompts, reading responses, managing chats).
 2.  **Local Bridge Server**: A Node.js server that speaks MCP (over Stdio) to your client application and communicates with the Browser Extension via WebSocket.
 
 ## Setup
@@ -48,16 +50,26 @@ Add the following entry:
 
 Replace `/absolute/path/to/gemini-mcp-bridge/server/dist/index.js` with the full path to the built `index.js` file.
 
-## Usage
+## Available Tools
 
-Once configured:
-1.  Restart Claude Desktop.
-2.  You should see a new tool available (e.g., `ask_gemini`).
-3.  Ask Claude: "Ask Gemini to write a poem about rust."
-4.  The extension will automate the Gemini tab and return the response to Claude.
+The following tools are exposed to your MCP client:
+
+-   `ask_gemini`: Send a message to the active Gemini chat and get the response.
+-   `start_new_chat`: Start a fresh conversation, clearing the current context.
+-   `list_chats`: List recent chats from the sidebar history.
+-   `select_chat`: Switch to a specific chat by title (partial match supported).
+
+## Usage Examples
+
+Once configured, you can ask Claude or Cursor to perform actions like:
+
+-   "Ask Gemini to explain quantum computing."
+-   "Start a new chat with Gemini about Python best practices."
+-   "List my recent Gemini chats."
+-   "Switch to the chat about 'React Components' and ask for more examples."
 
 ## Troubleshooting
 
 -   **"No Gemini extension connected"**: Ensure the Chrome extension is loaded and you have `gemini.google.com` open. The extension connects to the local server (port 3000) automatically.
 -   **Timeout**: If Gemini takes too long to respond, the tool might timeout (currently set to 60s).
--   **Selectors**: If Google changes the CSS classes on `gemini.google.com`, the content script might fail to find the input box or response. Check the console logs in the extension for errors.
+-   **Selectors**: If Google changes the DOM structure on `gemini.google.com`, the content script might fail to find elements. Check the console logs in the extension (Inspector) for errors.

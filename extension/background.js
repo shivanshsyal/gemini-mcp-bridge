@@ -9,30 +9,53 @@ function connect() {
   };
 
   socket.onmessage = async (event) => {
-    const data = JSON.parse(event.data);
-    if (data.type === 'request' && data.action === 'ask_gemini') {
+    let data;
+    try {
+      data = JSON.parse(event.data);
+    } catch (e) {
+      console.error('Failed to parse message:', event.data);
+      return;
+    }
+
+    if (data.type === 'request') {
       try {
-        console.log('Received request:', data.message);
+        console.log(`Received request: ${data.action}`, data);
+
         // Find the Gemini tab
         const tabs = await chrome.tabs.query({ url: "https://gemini.google.com/*" });
         if (tabs.length === 0) {
           throw new Error("No Gemini tab found. Please open gemini.google.com");
         }
         
-        // Send message to content script
-        const response = await chrome.tabs.sendMessage(tabs[0].id, {
-          type: 'ask_gemini',
-          message: data.message
-        });
+        const activeTab = tabs[0];
+
+        // Forward the request to the content script
+        // We map 'action' to 'type' for the content script
+        const contentPayload = {
+          type: data.action,
+          ...data
+        };
+
+        console.log('Forwarding to content script:', contentPayload);
+
+        const response = await chrome.tabs.sendMessage(activeTab.id, contentPayload);
+
+        console.log('Received response from content script:', response);
+
+        if (response && response.error) {
+           throw new Error(response.error);
+        }
 
         // Send success back to server
-        socket.send(JSON.stringify({
-          type: 'response',
-          id: data.id,
-          result: response.result
-        }));
+        if (socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({
+            type: 'response',
+            id: data.id,
+            result: response ? response.result : null
+          }));
+        }
       } catch (err) {
-        console.error('Error forwarding request:', err);
+        console.error('Error processing request:', err);
         // Send error back to server
         if (socket && socket.readyState === WebSocket.OPEN) {
           socket.send(JSON.stringify({
@@ -56,4 +79,5 @@ function connect() {
   };
 }
 
+// Start connection
 connect();

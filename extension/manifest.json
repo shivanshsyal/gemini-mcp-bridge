@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Gemini MCP Bridge",
+  "version": "1.0",
+  "description": "Exposes Gemini as an MCP tool.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://gemini.google.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "js": ["content.js"]
+    }
+  ]
+}
